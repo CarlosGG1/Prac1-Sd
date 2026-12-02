@@ -1,0 +1,7 @@
+{
+  "openweather_api_key": "PON_AQUI_TU_API_KEY_DE_OPENWEATHER",
+  "api_central": "https://IP_PUBLICA:8000",
+  "api_token": "EL_API_TOKEN_DEL_FICHERO_.env_DE_LA_NUBE",
+  "certificado": "servidor.crt",
+  "ciudades": "ciudades.json"
+}

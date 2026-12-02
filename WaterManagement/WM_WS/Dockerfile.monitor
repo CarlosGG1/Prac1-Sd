@@ -1,0 +1,11 @@
+# WM_WS_M (Monitor).  docker build -f WM_WS/Dockerfile.monitor -t wm_monitor .
+FROM gcc:14 AS compilacion
+RUN apt-get update && apt-get install -y --no-install-recommends libssl-dev && rm -rf /var/lib/apt/lists/*
+COPY common/wm_crypto.h WM_WS/WM_WS_M.c WM_WS/wm_https.h /src/
+RUN gcc -Wall -O2 /src/WM_WS_M.c -o /src/WM_WS_M -lssl -lcrypto -pthread
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libssl3 && rm -rf /var/lib/apt/lists/*
+COPY --from=compilacion /src/WM_WS_M /usr/local/bin/WM_WS_M
+WORKDIR /app
+ENTRYPOINT ["WM_WS_M"]

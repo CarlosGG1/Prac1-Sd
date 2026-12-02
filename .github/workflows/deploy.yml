@@ -1,29 +1,34 @@
-name: Build and Push to Docker Hub
+# CI/CD: VS Code -> GitHub -> Docker Hub -> AWS
+#  1) En cada push a main se compilan y suben a Docker Hub las imágenes de todos los módulos.
+#  2) (Opcional) Si está configurada la variable EC2_HOST, se conecta por SSH a la EC2 y actualiza la nube.
+#
+# Secrets del repositorio (Settings > Secrets and variables > Actions):
+#   DOCKER_USERNAME, DOCKER_PASSWORD (token de Docker Hub)
+#   EC2_SSH_KEY (clave privada .pem de la EC2)           <- solo para el despliegue automático
+# Variables del repositorio:
+#   EC2_HOST (IP pública de la EC2), EC2_USER (ubuntu), EC2_DIR (carpeta WaterManagement del repo en la EC2)
+name: CI/CD WaterManagement
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - "WaterManagement/**"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 jobs:
-  build:
+  imagenes:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { image: wm_central,         file: common/Dockerfile }
-          - { image: wm_monitor,         file: monitor/Dockerfile.monitor }
-          - { image: wm_engine,          file: central/Dockerfile.engine }
-          - { image: wm_fo,              file: operario/Dockerfile.fo }
-          - { image: wm_panel,           file: monitor/Dockerfile.panel }
-          - { image: wm_operario_web,    file: operario/Dockerfile.operario }
-          - { image: wm_estacion_web,    file: estacion/Dockerfile.estacion }
-          - { image: wm_web,             file: web/Dockerfile.web }
+          - { image: wm_central, file: WaterManagement/WM_Central/Dockerfile }
+          - { image: wm_monitor, file: WaterManagement/WM_WS/Dockerfile.monitor }
+          - { image: wm_engine,  file: WaterManagement/WM_WS/Dockerfile.engine }
+          - { image: wm_fo,      file: WaterManagement/WM_FO/Dockerfile }
+          - { image: wm_python,  file: WaterManagement/Dockerfile.python }
     steps:
       - name: Checkout del código
         uses: actions/checkout@v4
@@ -38,6 +43,24 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./WaterManagement
-          file: ./WaterManagement/${{ matrix.file }}
+          file: ./${{ matrix.file }}
           push: true
           tags: ${{ secrets.DOCKER_USERNAME }}/${{ matrix.image }}:latest
+
+  desplegar-nube:
+    needs: imagenes
+    if: ${{ vars.EC2_HOST != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Actualizar la EC2 (git pull + imágenes nuevas)
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ vars.EC2_HOST }}
+          username: ${{ vars.EC2_USER || 'ubuntu' }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            cd ${{ vars.EC2_DIR || 'Prac1-Sd/WaterManagement' }}
+            git pull --ff-only
+            sudo docker compose -f compose.nube.yml pull
+            sudo docker compose -f compose.nube.yml up -d
+            sudo docker compose -f compose.nube.yml ps

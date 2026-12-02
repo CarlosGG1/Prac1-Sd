@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WaterManagement · Panel de CENTRAL</title>
+<style>
+  :root {
+    --fondo: #0b1220; --panel: #121c2e; --panel2: #18253b; --borde: #24344f;
+    --texto: #e8eef7; --suave: #8ea0ba; --acento: #38bdf8;
+    --disp: #22a559; --reg: #2ee57f; --fuga: #e5484d; --fuera: #f08a24; --desc: #6b7a90; --amarillo: #f5c542;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  html { background: var(--fondo); }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: var(--texto);
+    background: radial-gradient(1200px 600px at 10% -10%, #14305a 0%, var(--fondo) 55%) fixed;
+    min-height: 100vh; padding: 22px 26px 40px; }
+  h1, h2, h3 { margin: 0; }
+  .cabecera { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .logo { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font-size: 25px;
+    background: linear-gradient(135deg, #38bdf8, #22a559); box-shadow: 0 6px 20px rgba(56,189,248,.35); }
+  .titulo h1 { font-size: 22px; }
+  .titulo small { color: var(--suave); font-size: 13px; }
+  .espacio { flex: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; background: #0f1a2c; border: 1px solid var(--borde);
+    border-radius: 999px; padding: 6px 13px; font-size: 13px; color: var(--suave); white-space: nowrap; }
+  .chip b { color: var(--texto); font-weight: 600; }
+  .punto { width: 9px; height: 9px; border-radius: 50%; background: var(--desc); display: inline-block; }
+  .punto.ok { background: var(--reg); box-shadow: 0 0 8px rgba(46,229,127,.8); }
+  .punto.mal { background: var(--fuga); box-shadow: 0 0 8px rgba(229,72,77,.8); }
+  .punto.aviso { background: var(--amarillo); }
+  .avisos { background: #2a1519; border: 1px solid #6f2a31; border-left: 4px solid var(--fuga); color: #ffd3d6;
+    padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; }
+  .avisos div + div { margin-top: 4px; }
+  .oculto { display: none; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi { background: linear-gradient(180deg, var(--panel), #0f1a2c); border: 1px solid var(--borde); border-radius: 14px; padding: 12px 14px; }
+  .kpi small { color: var(--suave); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .kpi b { display: block; font-size: 24px; margin-top: 4px; }
+  .kpi.verde b { color: var(--reg); } .kpi.rojo b { color: var(--fuga); } .kpi.naranja b { color: var(--fuera); } .kpi.gris b { color: var(--suave); }
+  .layout { display: grid; grid-template-columns: 1fr minmax(320px, 430px); gap: 18px; align-items: start; }
+  .tarjeta { background: linear-gradient(180deg, var(--panel), #0f1a2c); border: 1px solid var(--borde);
+    border-radius: 16px; padding: 18px 20px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .tarjeta + .tarjeta { margin-top: 18px; }
+  .tarjeta h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .09em; color: var(--suave); margin-bottom: 14px; }
+  .estaciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .est { border-radius: 14px; padding: 14px; border: 1px solid var(--borde); background: var(--panel2); border-top: 5px solid var(--desc); }
+  .est.AVAILABLE { border-top-color: var(--disp); background: linear-gradient(180deg, rgba(34,165,89,.22), var(--panel2) 60%); }
+  .est.WATERING { border-top-color: var(--reg); animation: brillo 1s infinite; background: linear-gradient(180deg, rgba(46,229,127,.30), var(--panel2) 60%); }
+  .est.KO { border-top-color: var(--fuga); background: linear-gradient(180deg, rgba(229,72,77,.32), var(--panel2) 60%); }
+  .est.OUT_OF_SERVICE { border-top-color: var(--fuera); background: linear-gradient(180deg, rgba(240,138,36,.30), var(--panel2) 60%); }
+  .est.DISCONNECTED { border-top-color: var(--desc); background: linear-gradient(180deg, rgba(107,122,144,.30), var(--panel2) 60%); }
+  @keyframes brillo { 50% { box-shadow: 0 0 18px rgba(46,229,127,.55); background: linear-gradient(180deg, rgba(46,229,127,.10), var(--panel2) 60%); } }
+  .est h3 { font-size: 17px; }
+  .est .ub { color: var(--suave); font-size: 13px; margin: 2px 0 10px; }
+  .insignia { display: inline-block; padding: 5px 12px; border-radius: 999px; font-weight: 700; font-size: 12.5px; color: #fff; }
+  .st-AVAILABLE { background: var(--disp); }
+  .st-WATERING { background: var(--reg); color: #04210f; animation: parpadeo 1s infinite; }
+  .st-KO { background: var(--fuga); }
+  .st-OUT_OF_SERVICE { background: var(--fuera); color: #2b1600; }
+  .st-DISCONNECTED { background: var(--desc); }
+  @keyframes parpadeo { 50% { opacity: .35; } }
+  .datos { margin-top: 10px; font-size: 13px; line-height: 1.6; }
+  .datos .f { display: flex; justify-content: space-between; gap: 10px; }
+  .datos .f span:first-child { color: var(--suave); }
+  .error-clave { margin-top: 8px; background: #5b1d22; border: 1px solid #8f2c33; color: #ffd9db; border-radius: 8px; padding: 6px 8px; font-size: 12.5px; }
+  .alerta-clima { margin-top: 8px; background: #5b3a12; border: 1px solid #8f5f20; color: #ffe2b8; border-radius: 8px; padding: 6px 8px; font-size: 12.5px; }
+  .leyenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--suave); margin-top: 14px; }
+  .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .cuadrito { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; color: var(--suave); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; padding: 6px 8px; }
+  td { padding: 8px; border-top: 1px solid var(--borde); font-variant-numeric: tabular-nums; }
+  .vacio { color: var(--suave); font-size: 13.5px; padding: 6px 0; }
+  .consola { background: #070d18; border: 1px solid var(--borde); border-radius: 12px; max-height: 420px; overflow-y: auto;
+    padding: 10px 12px; font-family: Consolas, "Courier New", monospace; font-size: 12.5px; line-height: 1.5; }
+  .consola div { white-space: pre-wrap; word-break: break-word; }
+  .consola .h { color: #50627f; margin-right: 6px; }
+  .consola .a { color: #6f83a6; margin-right: 6px; }
+  .consola .error { color: #ff7b80; } .consola .ok { color: #4be28a; } .consola .clima { color: var(--amarillo); }
+  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } body { padding: 16px; } }
+</style>
+</head>
+<body>
+<div class="cabecera">
+  <div class="logo">&#128167;</div>
+  <div class="titulo"><h1>WaterManagement · Panel de CENTRAL</h1><small>Estado en tiempo real de la red de riego (datos de API_Central)</small></div>
+  <div class="espacio"></div>
+  <span class="chip"><span class="punto" id="p-api_central"></span>API_Central</span>
+  <span class="chip"><span class="punto" id="p-central"></span>CENTRAL</span>
+  <span class="chip"><span class="punto" id="p-kafka"></span>Kafka</span>
+  <span class="chip"><span class="punto" id="p-wm_w"></span>WM_W</span>
+  <span class="chip"><span class="punto" id="p-openweather"></span>OpenWeather</span>
+  <span class="chip">Actualizado <b id="hora">-</b></span>
+</div>
+
+<div class="avisos oculto" id="avisos"></div>
+<div class="kpis" id="kpis"></div>
+
+<div class="layout">
+  <div>
+    <div class="tarjeta">
+      <h2>Estaciones de riego</h2>
+      <div class="estaciones" id="estaciones"><div class="vacio">Cargando...</div></div>
+      <div class="leyenda">
+        <span><i class="cuadrito" style="background:var(--disp)"></i>Disponible</span>
+        <span><i class="cuadrito" style="background:var(--reg)"></i>Regando (parpadea)</span>
+        <span><i class="cuadrito" style="background:var(--fuga)"></i>Fuga / avería</span>
+        <span><i class="cuadrito" style="background:var(--fuera)"></i>Fuera de servicio</span>
+        <span><i class="cuadrito" style="background:var(--desc)"></i>Desconectada</span>
+      </div>
+    </div>
+    <div class="tarjeta">
+      <h2>Riegos en curso</h2>
+      <table><thead><tr><th>Estación</th><th>Operario</th><th>Caudal (L/min)</th><th>Volumen (L)</th></tr></thead>
+        <tbody id="riegos"></tbody></table>
+    </div>
+    <div class="tarjeta">
+      <h2>Clima y alertas (WM_W)</h2>
+      <table><thead><tr><th>Estación</th><th>Ciudad</th><th>Temperatura</th><th>Clima</th><th>Alerta</th></tr></thead>
+        <tbody id="clima"></tbody></table>
+    </div>
+  </div>
+  <div>
+    <div class="tarjeta">
+      <h2>Operarios</h2>
+      <table><thead><tr><th>ID</th><th>Estado</th><th>Último mensaje</th></tr></thead>
+        <tbody id="operarios"></tbody></table>
+    </div>
+    <div class="tarjeta">
+      <h2>Mensajes, errores y avisos</h2>
+      <div class="consola" id="mensajes"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Toda la información sale de API_Central a través del Front (/api/...).
+// Se usa textContent (nunca innerHTML con datos) para evitar inyección de código (XSS).
+const NOMBRE = { AVAILABLE: "Disponible", WATERING: "Regando", KO: "Fuga / avería",
+                 OUT_OF_SERVICE: "Fuera de Servicio", DISCONNECTED: "Desconectada" };
+const ERRORES = ["AUTENTICACION_FALLIDA", "INCIDENCIA", "INCIDENCIA_FUGA", "MENSAJE_RECHAZADO", "ERROR_CIFRADO",
+                 "ACCESO_DENEGADO", "ALTA_RECHAZADA", "RIEGO_DENEGADO", "ERROR", "ERROR_KAFKA", "ERROR_CLIMA", "CLAVE_REVOCADA"];
+const BUENOS = ["AUTENTICACION_OK", "RECUPERACION", "COMUNICACION_RESTABLECIDA", "KAFKA_RESTABLECIDO",
+                "CLIMA_RESTABLECIDO", "RIEGO_INICIADO", "RIEGO_FINALIZADO", "ALTA"];
+const $ = (id) => document.getElementById(id);
+
+function el(etiqueta, clase, texto) {
+  const e = document.createElement(etiqueta);
+  if (clase) e.className = clase;
+  if (texto !== undefined) e.textContent = texto;
+  return e;
+}
+
+function fila(nombre, valor) {
+  const f = el("div", "f");
+  f.append(el("span", "", nombre), el("span", "", valor));
+  return f;
+}
+
+function tabla(id, filas, columnas, vacio) {
+  const cuerpo = $(id);
+  if (!filas.length) {
+    const tr = el("tr"), td = el("td", "vacio", vacio);
+    td.colSpan = 6; tr.append(td); cuerpo.replaceChildren(tr); return;
+  }
+  cuerpo.replaceChildren(...filas.map((f) => {
+    const tr = el("tr");
+    columnas.forEach((c) => tr.append(el("td", "", c(f))));
+    return tr;
+  }));
+}
+
+async function pedir(recurso) {
+  const r = await fetch("/api/" + recurso, { cache: "no-store" });
+  if (!r.ok) throw new Error(r.status === 503 ? "API_Central no disponible" : "Error " + r.status);
+  return r.json();
+}
+
+function pintarSistema(sis) {
+  ["api_central", "central", "kafka", "wm_w", "openweather"].forEach((k) => {
+    const p = $("p-" + k), v = sis ? sis[k] : null;
+    p.className = "punto " + (!v ? "mal" : v.ok === true ? "ok" : v.ok === false ? "mal" : "aviso");
+    p.parentElement.title = v ? v.detalle : "Sin datos";
+  });
+}
+
+function pintarEstaciones(est) {
+  if (!est.length) { $("estaciones").replaceChildren(el("div", "vacio", "Todavía no hay estaciones dadas de alta.")); return; }
+  $("estaciones").replaceChildren(...est.map((e) => {
+    const c = el("div", "est " + e.estado);
+    c.append(el("h3", "", e.id), el("div", "ub", e.ubicacion || "Sin ubicación"),
+             el("span", "insignia st-" + e.estado, NOMBRE[e.estado] || e.estado));
+    const d = el("div", "datos");
+    if (e.estado === "WATERING") {
+      d.append(fila("Caudal", e.caudal.toFixed(1) + " L/min"), fila("Volumen", e.volumen.toFixed(2) + " L"),
+               fila("Operario", e.operario || "-"));
+    }
+    d.append(fila("Alta en Registry", e.fecha_alta || "-"),
+             fila("Clave de sesión", e.token ? "activa (" + e.token + ")" : "sin clave"));
+    if (e.token_registry) d.append(fila("Token Registry", e.token_registry));
+    if (e.ciudad) d.append(fila("Clima", e.ciudad + " · " + (e.temperatura === null ? "-" : e.temperatura + " ºC")));
+    c.append(d);
+    if (e.error_clave) c.append(el("div", "error-clave", "Imposible conectar con WS " + e.id + ". Mensajes no comprensibles."));
+    if (e.alerta_clima) c.append(el("div", "alerta-clima", "Alerta meteorológica: " + (e.clima || "") + ". Fuera de servicio."));
+    if (e.bloqueada) c.append(el("div", "alerta-clima", "Bloqueada desde CENTRAL"));
+    return c;
+  }));
+}
+
+function pintarKpis(est) {
+  const n = (s) => est.filter((e) => e.estado === s).length;
+  const caudal = est.reduce((t, e) => t + (e.estado === "WATERING" ? e.caudal : 0), 0);
+  const datos = [["", "Estaciones", est.length], ["verde", "Disponibles", n("AVAILABLE")], ["verde", "Regando", n("WATERING")],
+                 ["rojo", "Fuga / avería", n("KO")], ["naranja", "Fuera de servicio", n("OUT_OF_SERVICE")],
+                 ["gris", "Desconectadas", n("DISCONNECTED")], ["", "Caudal total", caudal.toFixed(1) + " L/min"]];
+  $("kpis").replaceChildren(...datos.map(([cl, t, v]) => { const k = el("div", "kpi " + cl); k.append(el("small", "", t), el("b", "", v)); return k; }));
+}
+
+function pintarAvisos(sis, est, errorApi) {
+  const lista = [];
+  if (errorApi) lista.push(errorApi + ": los datos mostrados pueden estar desactualizados.");
+  if (sis) {
+    ["central", "kafka", "wm_w", "openweather"].forEach((k) => { if (sis[k] && sis[k].ok === false) lista.push(sis[k].detalle); });
+  }
+  (est || []).forEach((e) => {
+    if (e.error_clave) lista.push("Imposible conectar con WS " + e.id + ". Mensajes no comprensibles.");
+    if (e.estado === "KO") lista.push("WS " + e.id + " averiada (fuga o Engine sin respuesta).");
+  });
+  $("avisos").classList.toggle("oculto", lista.length === 0);
+  $("avisos").replaceChildren(...lista.map((t) => el("div", "", "⚠ " + t)));
+}
+
+let ultimoEst = [];
+async function actualizar() {
+  let sis = null, errorApi = null;
+  try {
+    const [s, est, ops, rie, msg] = await Promise.all(["sistema", "estaciones", "operarios", "riegos", "mensajes"].map(pedir));
+    sis = s; ultimoEst = est;
+    pintarEstaciones(est); pintarKpis(est);
+    tabla("riegos", rie, [(r) => r.estacion, (r) => r.operario, (r) => r.caudal.toFixed(1), (r) => r.volumen.toFixed(2)], "No hay riegos en curso.");
+    tabla("clima", est.filter((e) => e.ciudad), [(e) => e.id, (e) => e.ciudad, (e) => e.temperatura === null ? "-" : e.temperatura + " ºC",
+          (e) => e.clima || "-", (e) => e.alerta_clima ? "ALERTA" : "No"], "WM_W todavía no ha informado.");
+    tabla("operarios", ops, [(o) => o.id, (o) => o.estado, (o) => o.mensaje], "Ningún operario ha hecho peticiones.");
+    $("mensajes").replaceChildren(...msg.map((m) => {
+      const d = el("div", ERRORES.includes(m.accion) ? "error" : BUENOS.includes(m.accion) ? "ok" : m.actor === "WM_W" ? "clima" : "");
+      d.append(el("span", "h", m.fecha.slice(11)), el("span", "a", m.actor + " · " + m.accion), document.createTextNode(m.detalle));
+      return d;
+    }));
+    $("hora").textContent = new Date().toLocaleTimeString();
+  } catch (e) {
+    errorApi = e.message === "Failed to fetch" ? "Front sin conexión" : e.message;
+  }
+  pintarSistema(errorApi ? null : sis);
+  pintarAvisos(sis, errorApi ? ultimoEst : ultimoEst, errorApi);
+  setTimeout(actualizar, 2000);
+}
+actualizar();
+</script>
+</body>
+</html>

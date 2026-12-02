@@ -1,0 +1,10 @@
+.env
+certs/*.key
+certs/*.crt
+cred_*.txt
+credenciales/
+data/
+WM_W/config.json
+WM_W/servidor.crt
+__pycache__/
+*.o

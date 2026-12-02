@@ -1,0 +1,10 @@
+# WM_WS_E (Engine).  docker build -f WM_WS/Dockerfile.engine -t wm_engine .
+FROM gcc:14 AS compilacion
+RUN apt-get update && apt-get install -y --no-install-recommends librdkafka-dev libssl-dev && rm -rf /var/lib/apt/lists/*
+COPY common/wm_kafka.h common/wm_crypto.h WM_WS/WM_WS_E.c /src/
+RUN gcc -Wall -O2 /src/WM_WS_E.c -o /src/WM_WS_E -lrdkafka -lcrypto -pthread
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends librdkafka1 libssl3 && rm -rf /var/lib/apt/lists/*
+COPY --from=compilacion /src/WM_WS_E /usr/local/bin/WM_WS_E
+ENTRYPOINT ["WM_WS_E"]

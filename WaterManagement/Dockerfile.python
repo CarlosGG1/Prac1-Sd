@@ -1,0 +1,11 @@
+# Imagen común de los módulos en Python: WM_Registry, API_Central, Front y WM_W.
+#   docker build -f Dockerfile.python -t wm_python .
+FROM python:3.12-slim
+RUN pip install --no-cache-dir flask==3.0.3 requests==2.32.3
+WORKDIR /wm
+COPY common/wm_bd.py common/
+COPY WM_Registry/ WM_Registry/
+COPY API_Central/ API_Central/
+COPY WM_W/wm_w.py WM_W/ciudades.json WM_W/config.ejemplo.json WM_W/
+COPY Front/ Front/
+ENV PYTHONUNBUFFERED=1 TZ=Europe/Madrid
